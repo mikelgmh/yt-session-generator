@@ -145,6 +145,9 @@ class PotokenExtractor:
     async def _send_handler(self, event: nodriver.cdp.network.RequestWillBeSent) -> None:
         if not event.request.method == 'POST':
             return
+        if '/youtubei/' not in event.request.url:
+            return
+        logger.info(f'saw API request: {event.request.url}')
         if '/youtubei/v1/player' not in event.request.url:
             return
         token_info = self._extract_token(event.request)

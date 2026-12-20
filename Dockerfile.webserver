@@ -1,4 +1,4 @@
-FROM ghcr.io/imputnet/yt-session-generator:latest
+FROM ghcr.io/mikelgmh/yt-session-generator:latest
 
 WORKDIR /app
 COPY potoken-generator.py ./
