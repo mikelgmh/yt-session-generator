@@ -1,6 +1,8 @@
 FROM ghcr.io/imputnet/yt-session-generator:latest
 
+WORKDIR /app
+COPY potoken-generator.py ./
+COPY potoken_generator/ ./potoken_generator/
 COPY docker/scripts/startup-webserver.sh ./
 
-# Run
-CMD [ "./startup-webserver.sh"]
+CMD [ "./startup-webserver.sh" ]
