@@ -113,17 +113,17 @@ class PotokenExtractor:
                 await tab.send(nodriver.cdp.network.enable())
             except Exception as e:
                 logger.info(f'network enable failed: {e}')
-            await tab.get('https://www.youtube.com/watch?v=jNQXAC9IVRw')
+            await tab.get('https://www.youtube.com/watch?v=jNQXAC9IVRw&autoplay=1')
             try:
-                await tab.evaluate("""() => { const b = [...document.querySelectorAll('button')].find(x => /accept all|aceptar|tout accepter|alle akzeptieren/i.test(x.textContent || '')); if (b) b.click(); }""")
-                await asyncio.sleep(2)
+                await tab.evaluate("[...document.querySelectorAll('button')].find(x => /accept all|aceptar|tout accepter|alle akzeptieren/i.test(x.textContent || ''))?.click()")
+                await asyncio.sleep(3)
             except Exception:
                 pass
             player_clicked = await self._click_on_player(tab)
             if player_clicked:
                 await self._wait_for_handler()
             try:
-                state = await tab.evaluate("document.title + ' || ' + location.href + ' || ' + (document.body ? document.body.innerText.slice(0, 400) : '')")
+                state = await tab.evaluate("document.title + ' || ' + location.href + ' || ERR:' + (document.querySelector('.ytp-error')?.innerText || '') + ' || ' + (document.body ? document.body.innerText.slice(0, 1200) : '')")
                 logger.info(f'page state: {state}')
             except Exception as e:
                 logger.info(f'page state failed: {e}')
@@ -132,14 +132,17 @@ class PotokenExtractor:
 
     @staticmethod
     async def _click_on_player(tab: nodriver.Tab) -> bool:
-        try:
-            player = await tab.select('#movie_player', 10)
-        except asyncio.TimeoutError:
-            logger.warning('update failed: unable to locate video player on the page')
-            return False
-        else:
-            await player.click()
-            return True
+        for selector in ('.ytp-play-button', '#movie_player'):
+            try:
+                player = await tab.select(selector, 10)
+            except asyncio.TimeoutError:
+                continue
+            else:
+                await player.click()
+                logger.info(f'clicked {selector}')
+                return True
+        logger.warning('update failed: unable to locate video player on the page')
+        return False
 
     async def _wait_for_handler(self) -> bool:
         try:
