@@ -118,6 +118,11 @@ class PotokenExtractor:
             player_clicked = await self._click_on_player(tab)
             if player_clicked:
                 await self._wait_for_handler()
+            try:
+                state = await tab.evaluate("""() => document.title + ' || ' + location.href + ' || ' + (document.body ? document.body.innerText.slice(0, 400).replace(/\\s+/g, ' ') : '')""")
+                logger.info(f'page state: {state}')
+            except Exception as e:
+                logger.info(f'page state failed: {e}')
             await tab.close()
             browser.stop()
 
@@ -143,6 +148,8 @@ class PotokenExtractor:
             return True
 
     async def _send_handler(self, event: nodriver.cdp.network.RequestWillBeSent) -> None:
+        if 'youtube' in event.request.url or 'googlevideo' in event.request.url:
+            logger.info(f'REQ {event.request.method} {event.request.url[:200]}')
         if not event.request.method == 'POST':
             return
         if '/youtubei/' not in event.request.url:
