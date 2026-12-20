@@ -109,6 +109,10 @@ class PotokenExtractor:
                 raise FileNotFoundError(msg) from e
             tab = browser.main_tab
             tab.add_handler(nodriver.cdp.network.RequestWillBeSent, self._send_handler)
+            try:
+                await tab.send(nodriver.cdp.network.enable())
+            except Exception as e:
+                logger.info(f'network enable failed: {e}')
             await tab.get('https://www.youtube-nocookie.com/embed/jNQXAC9IVRw')
             try:
                 await tab.evaluate("""() => { const b = [...document.querySelectorAll('button')].find(x => /accept all|aceptar|tout accepter|alle akzeptieren/i.test(x.textContent || '')); if (b) b.click(); }""")
@@ -119,7 +123,7 @@ class PotokenExtractor:
             if player_clicked:
                 await self._wait_for_handler()
             try:
-                state = await tab.evaluate("""() => document.title + ' || ' + location.href + ' || ' + (document.body ? document.body.innerText.slice(0, 400).replace(/\\s+/g, ' ') : '')""")
+                state = await tab.evaluate("document.title + ' || ' + location.href + ' || ' + (document.body ? document.body.innerText.slice(0, 400) : '')")
                 logger.info(f'page state: {state}')
             except Exception as e:
                 logger.info(f'page state failed: {e}')
@@ -148,6 +152,12 @@ class PotokenExtractor:
             return True
 
     async def _send_handler(self, event: nodriver.cdp.network.RequestWillBeSent) -> None:
+        try:
+            await self._send_handler_inner(event)
+        except Exception as e:
+            logger.info(f'handler error: {e!r} event={event!r:.200}')
+
+    async def _send_handler_inner(self, event: nodriver.cdp.network.RequestWillBeSent) -> None:
         if 'youtube' in event.request.url or 'googlevideo' in event.request.url:
             logger.info(f'REQ {event.request.method} {event.request.url[:200]}')
         if not event.request.method == 'POST':
