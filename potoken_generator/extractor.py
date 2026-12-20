@@ -113,7 +113,7 @@ class PotokenExtractor:
                 await tab.send(nodriver.cdp.network.enable())
             except Exception as e:
                 logger.info(f'network enable failed: {e}')
-            await tab.get('https://www.youtube.com/embed/jNQXAC9IVRw')
+            await tab.get('https://www.youtube.com/watch?v=jNQXAC9IVRw')
             try:
                 await tab.evaluate("""() => { const b = [...document.querySelectorAll('button')].find(x => /accept all|aceptar|tout accepter|alle akzeptieren/i.test(x.textContent || '')); if (b) b.click(); }""")
                 await asyncio.sleep(2)
