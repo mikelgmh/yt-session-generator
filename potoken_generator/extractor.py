@@ -114,16 +114,22 @@ class PotokenExtractor:
             except Exception as e:
                 logger.info(f'network enable failed: {e}')
             await tab.get('https://www.youtube.com/watch?v=jNQXAC9IVRw&autoplay=1')
+            for _ in range(5):
+                try:
+                    clicked = await tab.evaluate("[...document.querySelectorAll('button')].find(x => /accept all|aceptar|tout accepter|alle akzeptieren/i.test(x.textContent || ''))?.click()")
+                    logger.info(f'consent click result: {clicked}')
+                except Exception:
+                    pass
+                await asyncio.sleep(2)
+            player_clicked = await self._click_on_player(tab)
             try:
-                await tab.evaluate("[...document.querySelectorAll('button')].find(x => /accept all|aceptar|tout accepter|alle akzeptieren/i.test(x.textContent || ''))?.click()")
-                await asyncio.sleep(3)
+                await tab.evaluate("document.querySelector('.ytp-play-button')?.click()")
             except Exception:
                 pass
-            player_clicked = await self._click_on_player(tab)
             if player_clicked:
                 await self._wait_for_handler()
             try:
-                state = await tab.evaluate("document.title + ' || ' + location.href + ' || ERR:' + (document.querySelector('.ytp-error')?.innerText || '') + ' || ' + (document.body ? document.body.innerText.slice(0, 1200) : '')")
+                state = await tab.evaluate("document.title + '||' + location.href + '||LEN:' + document.body.innerText.length + '||SNIP:' + (() => { const t = document.body.innerText; const keys = ['bot','sign in','confirm','accept','consent','error','unavailable','try again','captcha','unusual','robot']; const hits = []; for (const k of keys) { const i = t.toLowerCase().indexOf(k); if (i >= 0) hits.push(k + '@' + i + ':' + t.slice(Math.max(0, i - 60), i + 160).replace(/\\s+/g, ' ')); } return hits.join(' ;; '); })() + '||ERR:' + (document.querySelector('.ytp-error')?.innerText || '')")
                 logger.info(f'page state: {state}')
             except Exception as e:
                 logger.info(f'page state failed: {e}')
