@@ -109,7 +109,12 @@ class PotokenExtractor:
                 raise FileNotFoundError(msg) from e
             tab = browser.main_tab
             tab.add_handler(nodriver.cdp.network.RequestWillBeSent, self._send_handler)
-            await tab.get('https://www.youtube.com/embed/jNQXAC9IVRw')
+            await tab.get('https://www.youtube-nocookie.com/embed/jNQXAC9IVRw')
+            try:
+                await tab.evaluate("""() => { const b = [...document.querySelectorAll('button')].find(x => /accept all|aceptar|tout accepter|alle akzeptieren/i.test(x.textContent || '')); if (b) b.click(); }""")
+                await asyncio.sleep(2)
+            except Exception:
+                pass
             player_clicked = await self._click_on_player(tab)
             if player_clicked:
                 await self._wait_for_handler()
@@ -129,7 +134,7 @@ class PotokenExtractor:
 
     async def _wait_for_handler(self) -> bool:
         try:
-            await asyncio.wait_for(self._extraction_done.wait(), timeout=30)
+            await asyncio.wait_for(self._extraction_done.wait(), timeout=90)
         except asyncio.TimeoutError:
             logger.warning('update failed: timeout waiting for outgoing API request')
             return False
